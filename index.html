@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>XsasFab Dashboard</title>
+
+<style>
+body {
+  margin:0;
+  font-family:Segoe UI, Arial;
+  background:#1e1e1e;
+  color:#e5e5e5;
+}
+.container{display:flex;height:100vh;}
+.sidebar{
+  width:220px;background:#161616;padding:20px;
+  border-right:1px solid #2a2a2a;
+}
+.sidebar h1{color:#4fc3f7;font-size:18px;margin-bottom:30px;}
+.nav{padding:10px;border-radius:6px;cursor:pointer;}
+.nav:hover{background:#2a2a2a;}
+.main{flex:1;display:flex;flex-direction:column;}
+.top{
+  height:55px;background:#161616;border-bottom:1px solid #2a2a2a;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;
+}
+.content{padding:20px;overflow:auto;}
+.card{
+  background:#161616;border:1px solid #2a2a2a;
+  border-radius:8px;padding:15px;margin-bottom:20px;
+}
+table{width:100%;border-collapse:collapse;}
+th,td{padding:10px;border-bottom:1px solid #2a2a2a;}
+select,input{
+  background:#1e1e1e;color:white;border:1px solid #2a2a2a;
+  padding:6px;border-radius:4px;
+}
+button{
+  background:#4fc3f7;border:none;padding:6px 10px;
+  border-radius:4px;cursor:pointer;
+}
+button.red{background:#e53935;}
+.badge{padding:3px 8px;border-radius:10px;font-size:12px;}
+.badge.ok{background:#1b5e20;}
+.badge.bad{background:#7f1d1d;}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<div class="sidebar">
+  <h1>XsasFab</h1>
+  <div class="nav">Overview</div>
+  <div class="nav">Players</div>
+  <div class="nav">Cosmetics</div>
+  <div class="nav">Bans</div>
+  <div class="nav">Settings</div>
+</div>
+
+<div class="main">
+<div class="top">
+  <span>Game Manager</span>
+  <span id="apiLabel"></span>
+</div>
+
+<div class="content">
+
+<div class="card">
+  <h3>API Key</h3>
+  <button onclick="generateApi()">Generate API Key</button>
+  <p id="apiKey"></p>
+</div>
+
+<div class="card">
+  <h3>Create Cosmetic</h3>
+  <input id="newCosmetic" placeholder="Cosmetic name">
+  <button onclick="addCosmetic()">Add Cosmetic</button>
+</div>
+
+<div class="card">
+<h3>Players</h3>
+<table>
+<thead>
+<tr><th>Name</th><th>Status</th><th>Cosmetics</th><th>Actions</th></tr>
+</thead>
+<tbody id="players"></tbody>
+</table>
+</div>
+
+<div class="card">
+<h3>Log</h3>
+<pre id="log">Ready.</pre>
+</div>
+
+</div>
+</div>
+</div>
+
+<script>
+/* ======================
+   DATABASE (LOCAL DEMO)
+====================== */
+
+let data = {
+  api: "",
+  cosmetics:["CoolHat","Mask","Cape","Crown"],
+  players:{}
+};
+
+/* ======================
+   URL API (UNITY CALLS)
+====================== */
+
+const params = new URLSearchParams(window.location.search);
+const action = params.get("action");
+const api = params.get("api");
+const player = params.get("player");
+
+// LOG PLAYER FROM UNITY
+if (action === "logPlayer") {
+  if (api !== data.api) {
+    document.body.innerText = JSON.stringify({error:"bad api"});
+  } else {
+    if (!data.players[player]) {
+      data.players[player] = { banned:false, cosmetics:[] };
+    }
+    document.body.innerText = JSON.stringify(data.players[player]);
+  }
+}
+
+/* ======================
+   DASHBOARD LOGIC
+====================== */
+
+function generateApi() {
+  data.api = "XSAS-" + Math.random().toString(36).substring(2,12).toUpperCase();
+  apiKey.innerText = data.api;
+  apiLabel.innerText = "API: " + data.api;
+  log.innerText = "API generated";
+}
+
+function addCosmetic() {
+  let name = newCosmetic.value.trim();
+  if (!name || data.cosmetics.includes(name)) return;
+  data.cosmetics.push(name);
+  log.innerText = "Cosmetic added: " + name;
+  draw();
+}
+
+function draw() {
+  players.innerHTML = "";
+  for (let p in data.players) {
+    let pl = data.players[p];
+    let opts = data.cosmetics.map(c=>`<option>${c}</option>`).join("");
+    players.innerHTML += `
+      <tr>
+        <td>${p}</td>
+        <td><span class="badge ${pl.banned?"bad":"ok"}">
+          ${pl.banned?"Banned":"Active"}</span></td>
+        <td>${pl.cosmetics.join(", ") || "None"}</td>
+        <td>
+          <select id="sel_${p}">${opts}</select>
+          <button onclick="give('${p}')">Give</button>
+          <button class="red" onclick="ban('${p}')">Ban</button>
+        </td>
+      </tr>`;
+  }
+}
+
+function ban(p){
+  data.players[p].banned=!data.players[p].banned;
+  log.innerText=p+" ban="+data.players[p].banned;
+  draw();
+}
+
+function give(p){
+  let c=document.getElementById("sel_"+p).value;
+  data.players[p].cosmetics.push(c);
+  log.innerText=c+" given to "+p;
+  draw();
+}
+</script>
+
+</body>
+</html>
